@@ -1,0 +1,114 @@
+name: taskqueue-containerized
+
+x-app-common: &app-common
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+  image: distributed-task-queue:runtime
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: runtime
+  environment:
+    DATABASE_URL: postgresql+psycopg://containeruser:containerpass@postgres:5432/taskqueue_containerized
+    REDIS_URL: redis://redis:6379/0
+  networks:
+    - taskqueue
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: containeruser
+      POSTGRES_PASSWORD: containerpass
+      POSTGRES_DB: taskqueue_containerized
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - taskqueue
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U containeruser -d taskqueue_containerized"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - taskqueue
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  migrate:
+    <<: *app-common
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *app-common
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).close()"]
+      interval: 5s
+      timeout: 10s
+      retries: 15
+      start_period: 10s
+    restart: unless-stopped
+
+  dispatcher:
+    <<: *app-common
+    command: ["python", "-m", "app.services.dispatcher_runner"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 45s
+
+  worker:
+    <<: *app-common
+    command: ["python", "-m", "worker.consumer"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 45s
+
+networks:
+  taskqueue:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:

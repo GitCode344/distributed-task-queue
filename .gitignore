@@ -1,0 +1,67 @@
+
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Allow example environment configuration
+!.env.example
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+coverage.xml
+.coverage.*
+htmlcov/
+
+# Operating system
+.DS_Store
+
+# IDE settings
+.vscode/
+.idea/
+
+backups/
+
+# Additional virtual environments
+venv/
+
+# CI test artifacts
+test-artifacts/
+ci-artifacts/
+junit.xml
+
+# Database exports and backups
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+
+# Private keys and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Temporary files and logs
+*.log
+*.tmp
+
+# Infrastructure state
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars

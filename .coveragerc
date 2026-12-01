@@ -1,0 +1,17 @@
+[run]
+branch = True
+source =
+    app
+    worker
+patch =
+    subprocess
+
+[report]
+show_missing = True
+precision = 2
+
+[html]
+directory = htmlcov
+
+[xml]
+output = coverage.xml

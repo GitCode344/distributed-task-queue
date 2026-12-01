@@ -1,0 +1,81 @@
+name: taskqueue-ci
+
+services:
+  postgres-test:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpass
+      POSTGRES_DB: taskqueue_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks:
+      - testing
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser -d taskqueue_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  redis-test:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    tmpfs:
+      - /data
+    networks:
+      - testing
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  tests:
+    image: distributed-task-queue:testing
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: testing
+    environment:
+      TASKQUEUE_TEST_MODE: docker
+    networks:
+      - testing
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=128m,mode=1777
+    volumes:
+      - ci_artifacts:/app/test-artifacts
+    command:
+      - python
+      - -m
+      - pytest
+      - -q
+      - -W
+      - error
+      - -p
+      - no:cacheprovider
+      - --cov=app
+      - --cov=worker
+      - --cov-branch
+      - --cov-report=term-missing
+      - --cov-report=xml:/app/test-artifacts/coverage.xml
+      - --cov-report=html:/app/test-artifacts/htmlcov
+      - --cov-fail-under=100
+      - --junitxml=/app/test-artifacts/junit.xml
+
+networks:
+  testing:
+    driver: bridge
+    internal: true
+
+volumes:
+  ci_artifacts:

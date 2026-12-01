@@ -1,0 +1,84 @@
+# Version control
+.git
+.gitignore
+.github/
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python caches
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+
+# Environment variables and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Database backups
+backups/
+**/*.dump
+
+# Testing and coverage artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+**/.DS_Store
+
+# Build artifacts
+build/
+dist/
+**/*.egg-info/
+
+# Temporary files and logs
+**/*.log
+**/*.tmp
+
+# Additional virtual environments
+venv/
+
+# CI test artifacts
+test-artifacts/
+ci-artifacts/
+junit.xml
+
+# Database exports and backups
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+
+# Private keys and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Temporary files and logs
+*.log
+*.tmp
+
+# Infrastructure state
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars

@@ -1,0 +1,2 @@
+class RetryableTaskError(Exception):
+    pass
