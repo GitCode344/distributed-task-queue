@@ -8,7 +8,7 @@ x-app-common: &app-common
     - ALL
   tmpfs:
     - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
-  image: distributed-task-queue:runtime
+  image: ${TASKQUEUE_IMAGE:-distributed-task-queue:runtime}
   build:
     context: .
     dockerfile: Dockerfile

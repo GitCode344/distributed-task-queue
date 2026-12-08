@@ -36,6 +36,15 @@ jobs:
           docker compose version
           docker compose config --quiet
 
+      - name: Validate deployment automation
+        run: |
+          for script in scripts/*.sh; do
+            bash -n "$script"
+            echo "PASS: $script"
+          done
+
+          python3 scripts/test-release-persistence.py
+
       - name: Validate Prometheus monitoring
         run: |
           docker run --rm \
