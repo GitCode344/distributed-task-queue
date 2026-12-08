@@ -36,6 +36,24 @@ jobs:
           docker compose version
           docker compose config --quiet
 
+      - name: Validate Prometheus monitoring
+        run: |
+          docker run --rm \
+            --network none \
+            --entrypoint /bin/promtool \
+            -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            -w /etc/prometheus \
+            prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
+            check config prometheus.yml
+
+          docker run --rm \
+            --network none \
+            --entrypoint /bin/promtool \
+            -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            -w /etc/prometheus \
+            prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
+            test rules alerts.test.yml
+
       - name: Build testing image
         run: docker compose build tests
 

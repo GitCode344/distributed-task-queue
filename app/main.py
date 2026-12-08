@@ -70,3 +70,30 @@ from app.api.jobs import router as jobs_router
 app.include_router(jobs_router)
 
 app.include_router(dead_letters_router)
+
+
+from fastapi.responses import Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+from app.core.metrics import REGISTRY
+from app.core.metrics_middleware import MetricsMiddleware
+
+
+from app.core.platform_metrics import (
+    DatabaseMetricsCollector,
+    RedisMetricsCollector,
+)
+
+
+REGISTRY.register(DatabaseMetricsCollector())
+REGISTRY.register(RedisMetricsCollector())
+
+app.add_middleware(MetricsMiddleware)
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(
+        content=generate_latest(REGISTRY),
+        headers={"Content-Type": CONTENT_TYPE_LATEST},
+    )

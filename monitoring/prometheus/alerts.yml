@@ -1,0 +1,74 @@
+groups:
+  - name: taskqueue-platform
+    interval: 15s
+    rules:
+      - alert: TaskQueueAPIDown
+        expr: up{job="taskqueue-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Task Queue API scrape unavailable
+
+      - alert: TaskQueueDatabaseDown
+        expr: taskqueue_database_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: PostgreSQL metrics collection unavailable
+
+      - alert: TaskQueueRedisDown
+        expr: taskqueue_redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Redis metrics collection unavailable
+
+      - alert: TaskQueueConsumerGroupMissing
+        expr: taskqueue_redis_consumer_group_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Expected Redis consumer group missing
+
+      - alert: TaskQueueJobBacklog
+        expr: taskqueue_jobs{status="QUEUED"} > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Sustained queued job backlog
+
+      - alert: TaskQueueOutboxBacklog
+        expr: taskqueue_outbox_unpublished > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Outbox events remain unpublished
+
+      - alert: TaskQueueRedisPendingBacklog
+        expr: taskqueue_redis_pending_messages > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Sustained unacknowledged Redis messages
+
+      - alert: TaskQueueHighHTTPErrorRate
+        expr: |
+          (
+            sum(rate(taskqueue_http_requests_total{status=~"5.."}[5m]))
+            /
+            sum(rate(taskqueue_http_requests_total[5m]))
+          ) > 0.05
+          and
+          sum(increase(taskqueue_http_requests_total[5m])) >= 20
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: HTTP server error rate exceeds five percent
